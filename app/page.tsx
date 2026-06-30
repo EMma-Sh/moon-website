@@ -6,7 +6,7 @@ import PhasesSection from '@/components/phase-section';
 export default function Home() {
   return (
     <main className="relative">
-      <div className="relative h-screen w-full overflow-hidden bg-stone-950">
+      <div className="relative w-full overflow-hidden bg-stone-950" style={{ height: '100dvh' }}>
         <MoonScene />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-stone-950/30 via-transparent to-stone-950" />
         <HeroOverlay />
