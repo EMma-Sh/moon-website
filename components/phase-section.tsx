@@ -2,33 +2,36 @@
 
 import { motion, useScroll, useTransform, MotionValue } from 'framer-motion';
 import { useRef } from 'react';
-import Image from 'next/image';
+import { PhaseMoonScene } from '@/components/moon-scene';
 
+// Ordered so the light sweeps in one continuous direction across the
+// section: waning (shrinking) through new moon, into waxing (growing).
+// angle: 0deg = full moon, 180deg = new moon.
 const phases = [
   {
-    src: '/textures/phase1.jpg',
     name: 'Waning Gibbous',
+    angle: 40,
     desc: 'Just past full, the illuminated face begins its slow retreat — still bright, still dominant in the night sky.',
   },
   {
-    src: '/textures/phase2.jpg',
     name: 'Last Quarter',
+    angle: 90,
     desc: 'Exactly half-lit. The terminator line — the boundary between day and night — cuts straight down the disk.',
   },
   {
-    src: '/textures/phase3.jpg',
     name: 'Waning Crescent',
+    angle: 140,
     desc: 'A sliver remains before the Moon disappears into the glare of the sun, marking the end of the cycle.',
   },
   {
-    src: '/textures/phase4.jpg',
-    name: 'Waxing Gibbous',
-    desc: 'More than half-lit and growing. Surface seas and highlands become sharply visible along the shadow edge.',
+    name: 'Waxing Crescent',
+    angle: 220,
+    desc: 'The first sliver of light returns low on the horizon, beginning a new 29.5-day journey around Earth.',
   },
   {
-    src: '/textures/phase5.jpg',
-    name: 'Waxing Crescent',
-    desc: 'The first sliver of light returns low on the horizon, beginning a new 29.5-day journey around Earth.',
+    name: 'Waxing Gibbous',
+    angle: 320,
+    desc: 'More than half-lit and growing. Surface seas and highlands become sharply visible along the shadow edge.',
   },
 ];
 
@@ -52,42 +55,24 @@ function PhaseCard({
     [0, 1, 1, 0]
   );
 
-  const x = useTransform(
+  const y = useTransform(
     scrollYProgress,
     [start, start + 0.06, end - 0.06, end],
-    [80, 0, 0, -80]
+    [40, 0, 0, -40]
   );
-
-  const xReverse = useTransform(x, (v) => -v);
 
   return (
     <motion.div
-      style={{ opacity }}
-      className="absolute inset-0 flex w-full max-w-5xl flex-col items-center justify-center gap-10 px-6 md:flex-row md:items-center md:justify-between md:gap-16"
+      style={{ opacity, y }}
+      className="absolute inset-x-0 top-[62%] flex flex-col items-center gap-3 px-6 text-center md:top-auto md:bottom-[12%] md:items-start md:text-left md:px-0"
     >
-      <motion.div
-        style={{ x }}
-        className="flex max-w-md flex-col items-start gap-3 text-left"
-      >
-        <span className="font-mono text-[10px] tracking-[0.3em] text-stone-500 uppercase">
-          {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
-        </span>
-        <h3 className="font-serif text-3xl text-stone-50 md:text-4xl">{phase.name}</h3>
-        <p className="text-sm font-light leading-relaxed text-stone-400">{phase.desc}</p>
-      </motion.div>
-
-      <motion.div
-        style={{ x: xReverse }}
-        className="relative h-[35vh] w-[35vh] max-w-[60vw] shrink-0 overflow-hidden rounded-full shadow-[0_0_120px_-20px_rgba(255,255,255,0.25)] ring-1 ring-stone-700/50"
-      >
-        <Image
-          src={phase.src}
-          alt={phase.name}
-          fill
-          className="object-cover"
-          priority={index === 0}
-        />
-      </motion.div>
+      <span className="font-mono text-[10px] tracking-[0.3em] text-stone-500 uppercase">
+        {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+      </span>
+      <h3 className="font-serif text-3xl text-stone-50 md:text-4xl">{phase.name}</h3>
+      <p className="max-w-md text-sm font-light leading-relaxed text-stone-400">
+        {phase.desc}
+      </p>
     </motion.div>
   );
 }
@@ -99,24 +84,42 @@ export default function PhasesSection() {
     offset: ['start start', 'end end'],
   });
 
+  // Build breakpoints so the light angle lands on each phase's target
+  // angle at the midpoint of that phase's scroll range, and interpolates
+  // smoothly between phases the rest of the time.
+  const total = phases.length;
+  const inputRange = phases.map((_, i) => (i + 0.5) / total);
+  const outputRange = phases.map((p) => p.angle);
+
+  const lightAngle = useTransform(scrollYProgress, inputRange, outputRange, {
+    clamp: true,
+  });
+
   return (
     <section
+      id="phases"
       ref={containerRef}
       className="relative bg-stone-950"
       style={{ height: `${phases.length * 100}vh` }}
     >
-      <div className="sticky top-0 flex h-screen flex-col items-center justify-center overflow-hidden px-6">
-        <span className="absolute top-10 font-mono text-[11px] tracking-[0.3em] text-stone-500 uppercase md:top-14">
+      <div className="sticky top-0 flex h-screen w-full flex-col items-center justify-center overflow-hidden">
+        <span className="absolute top-24 z-10 font-mono text-[11px] tracking-[0.3em] text-stone-500 uppercase md:top-28">
           Phase Catalogue
         </span>
+
+        <div className="pointer-events-none absolute inset-0">
+          <PhaseMoonScene angle={lightAngle} />
+        </div>
+
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-stone-950/40 via-transparent to-stone-950" />
 
         <div className="relative mx-auto h-full w-full max-w-5xl">
           {phases.map((phase, i) => (
             <PhaseCard
-              key={phase.src}
+              key={phase.name}
               phase={phase}
               index={i}
-              total={phases.length}
+              total={total}
               scrollYProgress={scrollYProgress}
             />
           ))}
